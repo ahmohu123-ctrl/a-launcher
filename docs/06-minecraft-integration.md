@@ -32,7 +32,7 @@
 
 ## In-game side (separate product, separate agent)
 
-Out of scope here by Ahmed's own rule: pause menu, settings screens, Right Shift menu,
+Out of scope here: pause menu, settings screens, Right Shift menu,
 HUD, clouds, keybinds, in-game config. The launcher only installs the jar and keeps it
 in step with the instance's version and loader.
 

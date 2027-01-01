@@ -21,7 +21,7 @@ because code exists; it is done when its checklist line is ticked with evidence.
 
 ## Phase 3 - accounts, Java, real machine
 
-- [ ] Microsoft device-code sign-in with an app registration Ahmed owns
+- [ ] Microsoft device-code sign-in with an app registration the launcher owns
 - [ ] Java runtime provisioning (Mojang runtime manifest)
 - [ ] Saves and screenshots management, log viewer, crash summary
 - [ ] Launch on his laptop, measured: cold start, memory, time to main menu

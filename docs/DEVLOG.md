@@ -4,7 +4,7 @@
 
 - Project initialised from zero in `/workspace/vertex`. Nothing from ApexLauncher,
   ApexClient or AClient was read or copied; the only prior art consulted is memory of
-  Ahmed's preferences, not code.
+  product preferences, not code.
 - Workspace split into `vcore` (all logic) and `vapp` (Tauri boundary) so the whole
   launcher is testable without a window.
 - Implemented and unit-tested: paths, error model, sha1 hashing, HTTP client,
@@ -18,7 +18,7 @@
 - 52 unit tests + 2 live tests passing.
 - Environment limits recorded: no GTK/WebKit here, so the Tauri window cannot be
   compiled in this container (the shell crate builds without its `desktop` feature);
-  no JDK 21, so no in-game launch test yet. Both run on Ahmed's machine.
+  no JDK 21, so no in-game launch test yet. Both need a Windows machine.
 
 ## 2027-01-01, later
 

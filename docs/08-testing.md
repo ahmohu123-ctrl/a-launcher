@@ -15,7 +15,7 @@
    against resolved output. Catches regressions without network.
 5. **End to end:** launch a real profile on a machine with a JDK and assert the game
    reaches the main menu (log line + exit behaviour). Not possible in this container
-   (no JDK 21, no display); it runs on Ahmed's machine and in CI.
+   (no JDK 21, no display); it runs on a Windows machine and in CI.
 
 ## Gates
 

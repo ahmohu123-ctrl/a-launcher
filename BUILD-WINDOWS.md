@@ -1,31 +1,16 @@
 # Building the Windows installer
 
-Two ways, in order of how little work they ask of you.
+The installer is built on a Windows runner, because the Tauri window needs the Windows
+WebView2 stack and a Linux container cannot link it.
 
-## A. Let GitHub build it (no tools on your PC)
+## On GitHub Actions
 
-1. Create an empty **private** repo on your account, e.g. `a-launcher`. Do not add a
-   README or .gitignore.
-2. In the folder you unzipped, run these four lines, replacing YOURNAME:
+Push to `main` and the `windows-build` workflow runs the tests, builds the frontend and the
+installer, and keeps the result as an artifact named `a-launcher-windows-installer`. Tag a
+commit (`git tag v0.1.0 && git push --tags`) and the same workflow attaches the installer to a
+draft release.
 
-```
-git init
-git add .
-git commit -m "A Launcher: first build"
-git branch -M main
-git remote add origin https://github.com/YOURNAME/a-launcher.git
-git push -u origin main
-```
-
-3. Open the repo's **Actions** tab. The `windows-build` workflow starts on its own.
-   It runs the tests, builds the frontend, builds the installer, and keeps it as an
-   artifact called `a-launcher-windows-installer`.
-4. When it is green, open the run, download the artifact, unzip it, run the `.exe`.
-
-If you tag a commit (`git tag v0.1.0 && git push --tags`), the same workflow also
-attaches the installer to a draft release.
-
-## B. Build it on your own PC
+## On your own PC
 
 You need three things installed once:
 
@@ -34,7 +19,7 @@ You need three things installed once:
 3. **Visual Studio Build Tools** with the "Desktop development with C++" workload:
    https://visualstudio.microsoft.com/visual-cpp-build-tools/
 
-Then, from the folder you unzipped:
+Then, from the repository root:
 
 ```
 cd ui
@@ -57,7 +42,7 @@ Windows 10 and 11; the installer does not bundle it.
 
 ## Known limits of this build
 
-- It has never been run on Windows. It was developed on a Linux container that cannot
-  link the Tauri window, so the first real run is the first real test.
-- If the workflow fails, the error text from the Actions log is exactly what is needed
-  to fix it; nothing in the build is guesswork, it just has never executed.
+- It has not been run on a Windows desktop yet. It was developed on a Linux container that
+  cannot link the Tauri window, so the first real run is the first real test.
+- The Windows workflow currently fails at the installer step. The Actions log carries the
+  error; the build itself is not guesswork, it has just never executed end to end.

@@ -1,6 +1,6 @@
 # 5. UI design system
 
-Status: structure fixed, visual direction **held** until Ahmed sends his reference
+Status: structure fixed; the visual direction is still open
 photo. His rule is that a reference gets copied, not interpreted, so nothing visual
 is being invented ahead of it. What follows is the system the reference will be poured
 into.
