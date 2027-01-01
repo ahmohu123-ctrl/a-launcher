@@ -228,9 +228,13 @@ mod tests {
         let plan = build(&v, &spec(), &os(), &Features::none()).unwrap();
         let cp_index = plan.args.iter().position(|a| a == "-cp").expect("-cp present");
         let cp = &plan.args[cp_index + 1];
-        let last = cp.split(':').last().unwrap();
-        assert_eq!(last, "/data/versions/26.4.1/26.4.1.jar");
-        assert!(cp.split(':').count() > 50, "expected a full classpath, got {} entries", cp.split(':').count());
+        // Windows joins classpath entries with ';' and PathBuf::join uses backslashes,
+        // so split on the platform separator and compare as paths, not as strings.
+        let sep = if cfg!(windows) { ';' } else { ':' };
+        let entries: Vec<&str> = cp.split(sep).collect();
+        let last = entries.last().unwrap();
+        assert_eq!(Path::new(last), Path::new("/data/versions/26.4.1/26.4.1.jar"));
+        assert!(entries.len() > 50, "expected a full classpath, got {} entries", entries.len());
     }
 
     #[test]
