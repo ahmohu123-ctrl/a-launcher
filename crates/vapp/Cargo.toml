@@ -1,0 +1,21 @@
+[package]
+name = "vapp"
+version.workspace = true
+edition.workspace = true
+description = "Vertex desktop shell: Tauri commands over vcore."
+
+[dependencies]
+vcore = { path = "../vcore" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [], optional = true }
+
+[features]
+default = []
+desktop = ["dep:tauri", "dep:tauri-build"]
+
+[dependencies.tauri]
+version = "2"
+optional = true

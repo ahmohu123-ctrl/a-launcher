@@ -1,0 +1,40 @@
+/* Design tokens. Values sampled from the master reference (39127). */
+:root {
+  --accent: #93e39e;
+  --accent-deep: #57a85f;
+  --text: #ecedef;
+  --text-muted: #a8aab4;
+  --text-dim: #83868f;
+  --panel: rgba(7, 8, 11, 0.19);
+  --surface: rgba(13, 15, 19, 0.55);
+  --border: rgba(255, 255, 255, 0.14);
+  --border-soft: rgba(255, 255, 255, 0.08);
+
+  --dur-fast: 120ms;
+  --dur-mid: 200ms;
+  --dur-screen: 320ms;
+  --ease-in: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-mid: 0ms;
+    --dur-screen: 0ms;
+  }
+}
+
+/* The list scrolls on the wheel; the rail is drawn by ScrollRail, not by the browser,
+   so it looks the same in every webview and never paints a white track. The native
+   scrollbar is hidden but the element still scrolls normally. */
+.mods-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.mods-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}

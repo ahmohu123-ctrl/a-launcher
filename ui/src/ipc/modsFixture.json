@@ -1,0 +1,399 @@
+{
+ "game_version": "26.4.1",
+ "loader": "fabric",
+ "total_hits": 6400,
+ "hits": [
+  {
+   "project_id": "P7dR8mSH",
+   "slug": "fabric-api",
+   "title": "Fabric API",
+   "description": "Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods using the Fabric toolchain.",
+   "icon_url": "https://cdn.modrinth.com/data/P7dR8mSH/icon.png",
+   "downloads": 311691412,
+   "follows": 39164,
+   "categories": [
+    "fabric",
+    "library"
+   ],
+   "author": "modmuss50",
+   "version_id": "PBs6hru1",
+   "version_number": "0.170.1+26.4.1"
+  },
+  {
+   "project_id": "AANobbMI",
+   "slug": "sodium",
+   "title": "Sodium",
+   "description": "A high-performance rendering engine replacement for Minecraft, which greatly improves frame rates and reduces micro-stutter.",
+   "icon_url": "https://cdn.modrinth.com/data/AANobbMI/295862f4724dc3f78df3447ad6072b2dcd3ef0c9_96.webp",
+   "downloads": 272930085,
+   "follows": 44263,
+   "categories": [
+    "fabric",
+    "neoforge",
+    "optimization",
+    "quilt"
+   ],
+   "author": "jellysquid3",
+   "version_id": "Q5eO2uNw",
+   "version_number": "mc26.4-0.9.4-fabric"
+  },
+  {
+   "project_id": "YL57xq9U",
+   "slug": "iris",
+   "title": "Iris Shaders",
+   "description": "A modern shader pack loader for Minecraft intended to be compatible with existing OptiFine shader packs",
+   "icon_url": "https://cdn.modrinth.com/data/YL57xq9U/18d0e7f076d3d6ed5bedd472b853909aac5da202_96.webp",
+   "downloads": 207866870,
+   "follows": 31818,
+   "categories": [
+    "decoration",
+    "fabric",
+    "neoforge",
+    "optimization",
+    "quilt"
+   ],
+   "author": "coderbot",
+   "version_id": "nBF8yX1c",
+   "version_number": "1.12.5+26.4.1-fabric"
+  },
+  {
+   "project_id": "NNAgCjsB",
+   "slug": "entityculling",
+   "title": "Entity Culling",
+   "description": "Using async path-tracing to hide Block-/Entities that are not visible",
+   "icon_url": "https://cdn.modrinth.com/data/NNAgCjsB/7873452d6cede4daed12da3d7d8c193ab88b4fd6_96.webp",
+   "downloads": 206224982,
+   "follows": 18949,
+   "categories": [
+    "babric",
+    "fabric",
+    "forge",
+    "neoforge",
+    "optimization",
+    "quilt"
+   ],
+   "author": "tr7zw",
+   "version_id": "kPeEL9g4",
+   "version_number": "1.12.3"
+  },
+  {
+   "project_id": "9s6osm5g",
+   "slug": "cloth-config",
+   "title": "Cloth Config API",
+   "description": "Configuration Library for Minecraft Mods",
+   "icon_url": "https://cdn.modrinth.com/data/9s6osm5g/ed8a2316cbb6f4fc5f510e8e13a59a85cbbbff4d_96.webp",
+   "downloads": 200746680,
+   "follows": 17590,
+   "categories": [
+    "fabric",
+    "forge",
+    "library",
+    "neoforge"
+   ],
+   "author": "shedaniel",
+   "version_id": "FFM7lJli",
+   "version_number": "26.4.173+fabric"
+  },
+  {
+   "project_id": "uXXizFIs",
+   "slug": "ferrite-core",
+   "title": "FerriteCore",
+   "description": "Memory usage optimizations",
+   "icon_url": "https://cdn.modrinth.com/data/uXXizFIs/222a126f26f8f9ae1eb339f3b767677f18bff31f_96.webp",
+   "downloads": 180498885,
+   "follows": 17561,
+   "categories": [
+    "fabric",
+    "forge",
+    "neoforge",
+    "optimization",
+    "quilt",
+    "utility"
+   ],
+   "author": "malte0811",
+   "version_id": "d5ddUdiB",
+   "version_number": "9.0.0-fabric"
+  },
+  {
+   "project_id": "mOgUt4GM",
+   "slug": "modmenu",
+   "title": "Mod Menu",
+   "description": "Adds a mod menu to view the list of mods you have installed.",
+   "icon_url": "https://cdn.modrinth.com/data/mOgUt4GM/5a20ed1450a0e1e79a1fe04e61bb4e5878bf1d20.png",
+   "downloads": 174378055,
+   "follows": 29066,
+   "categories": [
+    "fabric",
+    "quilt",
+    "utility"
+   ],
+   "author": "Prospector",
+   "version_id": "Rs4sM3lN",
+   "version_number": "22.0.0"
+  },
+  {
+   "project_id": "gvQqBUqZ",
+   "slug": "lithium",
+   "title": "Lithium",
+   "description": "No-compromises game logic optimization mod, useful for both single-player games and multi-player servers.",
+   "icon_url": "https://cdn.modrinth.com/data/gvQqBUqZ/bcc8686c13af0143adf4285d741256af824f70b7_96.webp",
+   "downloads": 157165982,
+   "follows": 25008,
+   "categories": [
+    "fabric",
+    "neoforge",
+    "optimization",
+    "quilt"
+   ],
+   "author": "jellysquid3",
+   "version_id": "8yeb3Imo",
+   "version_number": "mc26.4-0.27.1-fabric"
+  },
+  {
+   "project_id": "5ZwdcRci",
+   "slug": "immediatelyfast",
+   "title": "ImmediatelyFast",
+   "description": "Speed up immediate mode rendering in Minecraft",
+   "icon_url": "https://cdn.modrinth.com/data/5ZwdcRci/e57b6b451425692ac17ad322d5e14bea686a383a_96.webp",
+   "downloads": 150036443,
+   "follows": 12438,
+   "categories": [
+    "fabric",
+    "forge",
+    "neoforge",
+    "optimization",
+    "quilt"
+   ],
+   "author": "RaphiMC",
+   "version_id": "kzVmBemv",
+   "version_number": "1.18.1+26.4.1-fabric"
+  },
+  {
+   "project_id": "1eAoo2KR",
+   "slug": "yacl",
+   "title": "YetAnotherConfigLib (YACL)",
+   "description": "A builder-based configuration library for Minecraft!",
+   "icon_url": "https://cdn.modrinth.com/data/1eAoo2KR/08c0cd32515e260f4bb20bbc0696510041523f9a_96.webp",
+   "downloads": 144985235,
+   "follows": 10256,
+   "categories": [
+    "fabric",
+    "forge",
+    "library",
+    "management",
+    "neoforge",
+    "quilt",
+    "utility"
+   ],
+   "author": "isxander",
+   "version_id": "f3Fh91cl",
+   "version_number": "3.9.12+26.4-fabric"
+  },
+  {
+   "project_id": "Ha28R6CL",
+   "slug": "fabric-language-kotlin",
+   "title": "Fabric Language Kotlin",
+   "description": "This is a mod that enables usage of the Kotlin programming language for Fabric mods.",
+   "icon_url": "https://cdn.modrinth.com/data/Ha28R6CL/72c3d74aeb665e45aea93a945a01474cbce3b7da_96.webp",
+   "downloads": 140155105,
+   "follows": 11713,
+   "categories": [
+    "fabric",
+    "library"
+   ],
+   "author": "modmuss50",
+   "version_id": "5gm6MHc3",
+   "version_number": "1.14.4+kotlin.2.5.0"
+  },
+  {
+   "project_id": "1bokaNcj",
+   "slug": "xaeros-minimap",
+   "title": "Xaero's Minimap",
+   "description": "Displays a map of the nearby world terrain, players, mobs, entities in the corner of your screen. Lets you create waypoints which help you find the locations you've marked.",
+   "icon_url": "https://cdn.modrinth.com/data/1bokaNcj/354080f65407e49f486fcf9c4580e82c45ae63b8_96.webp",
+   "downloads": 127557317,
+   "follows": 20221,
+   "categories": [
+    "adventure",
+    "fabric",
+    "forge",
+    "neoforge",
+    "quilt",
+    "transportation",
+    "utility"
+   ],
+   "author": "thexaero",
+   "version_id": "FIBAGeKL",
+   "version_number": "fabric-26.4.1-26.6.8"
+  },
+  {
+   "project_id": "OhduvhIc",
+   "slug": "veinminer",
+   "title": "VeinMiner",
+   "description": "Mine the whole vein on mining a single ore/block. Make the tedious mining experience to something satisfying and fun! FTB Ultimine alternative",
+   "icon_url": "https://cdn.modrinth.com/data/OhduvhIc/5ea1f538e66ee4d4e5e571ad952cba0e06e0bd5c.png",
+   "downloads": 120210123,
+   "follows": 7556,
+   "categories": [
+    "bukkit",
+    "cursed",
+    "datapack",
+    "equipment",
+    "fabric",
+    "folia",
+    "forge",
+    "game-mechanics",
+    "neoforge",
+    "paper",
+    "purpur",
+    "quilt",
+    "spigot",
+    "technology",
+    "utility"
+   ],
+   "author": "Miraculixx",
+   "version_id": "8NK9x1R9",
+   "version_number": "2.14.1"
+  },
+  {
+   "project_id": "BVzZfTc1",
+   "slug": "entitytexturefeatures",
+   "title": "[ETF] Entity Texture Features",
+   "description": "Emissive, Random & Custom texture support for entities in resourcepacks just like Optifine but for Fabric",
+   "icon_url": "https://cdn.modrinth.com/data/BVzZfTc1/af683d206d50b05258d865b0d6e4aa2f2cee12f2_96.webp",
+   "downloads": 119654693,
+   "follows": 11164,
+   "categories": [
+    "decoration",
+    "fabric",
+    "forge",
+    "neoforge",
+    "quilt",
+    "utility"
+   ],
+   "author": "Traben",
+   "version_id": "LHoVj4ck",
+   "version_number": "7.2.10-fabric-26.4"
+  },
+  {
+   "project_id": "PtjYWJkn",
+   "slug": "sodium-extra",
+   "title": "Sodium Extra",
+   "description": "A Sodium addon that adds features that shouldn't be in Sodium.",
+   "icon_url": "https://cdn.modrinth.com/data/PtjYWJkn/0df4fb22a11e1dcb5e83cb0aadd275b571aca7a9_96.webp",
+   "downloads": 115909730,
+   "follows": 14246,
+   "categories": [
+    "cursed",
+    "fabric",
+    "neoforge",
+    "optimization",
+    "quilt",
+    "utility"
+   ],
+   "author": "FlashyReese",
+   "version_id": "tYzJ2H4y",
+   "version_number": "mc26.4.1-0.9.10+fabric"
+  },
+  {
+   "project_id": "lhGA9TYQ",
+   "slug": "architectury-api",
+   "title": "Architectury API",
+   "description": "An intermediary api aimed to ease developing multiplatform mods.",
+   "icon_url": "https://cdn.modrinth.com/data/lhGA9TYQ/05fe3a61c28faaccaec3533b92e1b321edde7bf6_96.webp",
+   "downloads": 115787565,
+   "follows": 7949,
+   "categories": [
+    "fabric",
+    "forge",
+    "library",
+    "neoforge",
+    "quilt"
+   ],
+   "author": "shedaniel",
+   "version_id": "QlKFQWl8",
+   "version_number": "23.3.6+fabric"
+  },
+  {
+   "project_id": "4I1XuqiY",
+   "slug": "entity-model-features",
+   "title": "[EMF] Entity Model Features",
+   "description": "EMF is an, OptiFine format, Custom Entity Model replacement mod available for Fabric and Forge.",
+   "icon_url": "https://cdn.modrinth.com/data/4I1XuqiY/6e5bbd0d06b1741bfdab6c0cfab6de8fdaf0064c_96.webp",
+   "downloads": 113386497,
+   "follows": 10687,
+   "categories": [
+    "decoration",
+    "fabric",
+    "forge",
+    "mobs",
+    "neoforge",
+    "quilt",
+    "utility"
+   ],
+   "author": "Traben",
+   "version_id": "FkjrJvB8",
+   "version_number": "3.3.16-fabric-26.4"
+  },
+  {
+   "project_id": "NcUtCpym",
+   "slug": "xaeros-world-map",
+   "title": "Xaero's World Map",
+   "description": "Adds a full screen world map which shows you what you have explored in the world. Works great together with Xaero's Minimap.",
+   "icon_url": "https://cdn.modrinth.com/data/NcUtCpym/354080f65407e49f486fcf9c4580e82c45ae63b8_96.webp",
+   "downloads": 112217689,
+   "follows": 15245,
+   "categories": [
+    "adventure",
+    "fabric",
+    "forge",
+    "neoforge",
+    "quilt",
+    "transportation",
+    "utility"
+   ],
+   "author": "thexaero",
+   "version_id": "rIENEbvR",
+   "version_number": "fabric-26.4.1-1.47.10"
+  },
+  {
+   "project_id": "EsAfCjCV",
+   "slug": "appleskin",
+   "title": "AppleSkin",
+   "description": "Food/hunger-related HUD improvements",
+   "icon_url": "https://cdn.modrinth.com/data/EsAfCjCV/icon.png",
+   "downloads": 106005777,
+   "follows": 19496,
+   "categories": [
+    "fabric",
+    "food",
+    "forge",
+    "neoforge",
+    "quilt",
+    "utility"
+   ],
+   "author": "squeek502",
+   "version_id": "isur8gjV",
+   "version_number": "3.0.10+mc26.4"
+  },
+  {
+   "project_id": "MPCX6s5C",
+   "slug": "not-enough-animations",
+   "title": "Not Enough Animations",
+   "description": "Bringing first-person animations to the third-person",
+   "icon_url": "https://cdn.modrinth.com/data/MPCX6s5C/b97fd5f7a893165052408b747286d6eb38d57abb_96.webp",
+   "downloads": 100356717,
+   "follows": 9505,
+   "categories": [
+    "adventure",
+    "decoration",
+    "fabric",
+    "forge",
+    "neoforge"
+   ],
+   "author": "tr7zw",
+   "version_id": "I7yBq24r",
+   "version_number": "1.12.8"
+  }
+ ]
+}

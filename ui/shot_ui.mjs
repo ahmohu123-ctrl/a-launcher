@@ -1,0 +1,10 @@
+import puppeteer from "puppeteer";
+const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1440, height: 810, deviceScaleFactor: 1 });
+await page.goto("http://127.0.0.1:8099/", { waitUntil: "networkidle0" });
+await page.addStyleTag({ content: "img{visibility:hidden !important}" });
+await new Promise((r) => setTimeout(r, 400));
+await page.screenshot({ path: "/tmp/shot_ui.png" });
+await browser.close();
+console.log("ok");
