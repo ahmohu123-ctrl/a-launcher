@@ -69,7 +69,7 @@ has never been run before, so a first-run fix is possible.
 - **It installs for your user only**, so there is no admin prompt.
 - **First launch is slow and downloads things.** The launcher fetches the Java 25 runtime
   (about 100 MB) and the Minecraft game files (about 490 MB) once, into
-  `%APPDATA%\com.alauncher.launcher`. After that, launching is local.
+  `%APPDATA%\Vertex`. After that, launching is local.
 - **Mods** install from Modrinth into whichever profile is active. If you have no profile,
   the Mods page says so and Install asks you to create one.
 

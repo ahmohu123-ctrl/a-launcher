@@ -60,7 +60,7 @@ impl HttpClient {
             total += n as u64;
         }
         drop(file);
-        std::fs::rename(&part, dest)?;
+        replace_file(&part, dest)?;
         Ok((total, format!("{:x}", hasher.finalize())))
     }
 }
@@ -89,6 +89,19 @@ fn transport(url: &str, e: ureq::Error) -> Error {
     }
 }
 
+/// Moves a finished download into place.
+///
+/// Windows refuses to rename onto an existing file where Unix replaces it, so a
+/// re-download of something already on disk would fail there. Clearing the target
+/// first keeps the two platforms behaving the same.
+fn replace_file(part: &std::path::Path, dest: &std::path::Path) -> Result<()> {
+    if dest.exists() {
+        std::fs::remove_file(dest)?;
+    }
+    std::fs::rename(part, dest)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,5 +110,33 @@ mod tests {
     fn user_agent_is_identifiable() {
         let c = HttpClient::new();
         assert!(c.user_agent().starts_with("VertexLauncher/"));
+    }
+
+    #[test]
+    fn replace_file_overwrites_an_existing_target() {
+        let dir = std::env::temp_dir().join(format!("vertex-replace-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join("sodium.jar");
+        let part = dir.join("sodium.part");
+        std::fs::write(&dest, b"old bytes").unwrap();
+        std::fs::write(&part, b"new bytes").unwrap();
+        replace_file(&part, &dest).unwrap();
+        assert_eq!(std::fs::read(&dest).unwrap(), b"new bytes");
+        assert!(!part.exists(), "the .part file should be gone");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn replace_file_creates_a_new_target() {
+        let dir = std::env::temp_dir().join(format!("vertex-replace-new-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dest = dir.join("fresh.jar");
+        let part = dir.join("fresh.part");
+        std::fs::write(&part, b"bytes").unwrap();
+        replace_file(&part, &dest).unwrap();
+        assert_eq!(std::fs::read(&dest).unwrap(), b"bytes");
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

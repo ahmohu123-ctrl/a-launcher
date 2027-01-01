@@ -40,7 +40,22 @@ pub fn create_instance(state: &AppState, req: CreateInstanceRequest) -> Result<I
 }
 
 pub fn delete_instance(state: &AppState, id: &str) -> Result<()> {
+    // The row goes; the folder stays. Deleting a profile must not silently take the
+    // user's world saves and mod jars with it.
     state.db().delete_instance(id)
+}
+
+/// Windows refuses to delete or replace a file another process holds open, which on
+/// this launcher means the game is running. Say that instead of the OS wording.
+fn busy_file_error(path: &std::path::Path, e: std::io::Error) -> vcore::Error {
+    if e.kind() == std::io::ErrorKind::PermissionDenied {
+        vcore::Error::Invalid(format!(
+            "{} is in use. Close Minecraft and try again.",
+            path.display()
+        ))
+    } else {
+        vcore::Error::Io(e)
+    }
 }
 
 pub fn create_offline_account(state: &AppState, username: &str) -> Result<AccountDto> {
@@ -557,7 +572,7 @@ pub fn mods_uninstall(state: &AppState, file_name: &str) -> Result<()> {
     for name in [target.file_name.clone(), vcore::mods::InstalledMod::disabled_name(&target.file_name)] {
         let p = dir.join(name);
         if p.exists() {
-            std::fs::remove_file(p)?;
+            std::fs::remove_file(&p).map_err(|e| busy_file_error(&p, e))?;
         }
     }
     state.db().remove_mod(&target.id)

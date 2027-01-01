@@ -161,13 +161,21 @@ pub fn spawn(plan: &LaunchPlan, log_file: &Path) -> Result<Child> {
     if let Some(parent) = log_file.parent() { std::fs::create_dir_all(parent)?; }
     let out = std::fs::File::create(log_file)?;
     let err = out.try_clone()?;
-    Ok(Command::new(&plan.program)
-        .args(&plan.args)
+    let mut cmd = Command::new(&plan.program);
+    cmd.args(&plan.args)
         .current_dir(&plan.cwd)
         .stdout(Stdio::from(out))
         .stderr(Stdio::from(err))
-        .stdin(Stdio::null())
-        .spawn()?)
+        .stdin(Stdio::null());
+    // A GUI app on Windows has no console; spawning java.exe without this flag gives
+    // the game a console window of its own that sits behind the launcher.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    Ok(cmd.spawn()?)
 }
 
 #[cfg(test)]
@@ -225,15 +233,15 @@ mod tests {
     #[test]
     fn classpath_ends_with_the_client_jar() {
         let v = resolve_chain("26.4.1", load).unwrap();
-        let plan = build(&v, &spec(), &os(), &Features::none()).unwrap();
+        let s = spec();
+        let plan = build(&v, &s, &os(), &Features::none()).unwrap();
         let cp_index = plan.args.iter().position(|a| a == "-cp").expect("-cp present");
         let cp = &plan.args[cp_index + 1];
-        // Windows joins classpath entries with ';' and PathBuf::join uses backslashes,
-        // so split on the platform separator and compare as paths, not as strings.
-        let sep = if cfg!(windows) { ';' } else { ':' };
-        let entries: Vec<&str> = cp.split(sep).collect();
-        let last = entries.last().unwrap();
-        assert_eq!(Path::new(last), Path::new("/data/versions/26.4.1/26.4.1.jar"));
+        // Split with the platform's own separator (';' on Windows, ':' elsewhere) and
+        // compare paths rather than strings. The earlier version assumed a Unix
+        // separator, so it could never pass on the platform the launcher ships to.
+        let entries: Vec<std::path::PathBuf> = std::env::split_paths(cp).collect();
+        assert_eq!(entries.last().map(|p| p.as_path()), Some(s.client_jar.as_path()));
         assert!(entries.len() > 50, "expected a full classpath, got {} entries", entries.len());
     }
 
