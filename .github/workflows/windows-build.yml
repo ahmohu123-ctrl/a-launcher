@@ -47,7 +47,12 @@ jobs:
 
       - name: Build installer
         working-directory: crates/vapp
-        run: npx --yes @tauri-apps/cli@^2 build --features desktop
+        # The frontend is already built in the step above, so the config's
+        # beforeBuildCommand is overridden away here. It is a dev convenience
+        # (`npm --prefix ../../ui run build`) and its relative path does not
+        # resolve on a Windows runner.
+        run: |
+          npx --yes @tauri-apps/cli@^2 build --features desktop --config '{"build":{"beforeBuildCommand":""}}'
 
       - name: Collect installer
         shell: pwsh
