@@ -1,7 +1,7 @@
 //! Tauri registration. Compiled only with the `desktop` feature, because it needs
 //! the platform webview libraries that a build machine without GTK cannot provide.
 
-use tauri::State;
+use tauri::{Manager, State};
 use crate::commands;
 use crate::dto::{
     AccountDto, AppInfo, CreateInstanceRequest, InstallReportDto, InstanceDto, InstalledModDto,
