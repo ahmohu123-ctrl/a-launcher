@@ -42,11 +42,37 @@ jobs:
       - name: Core tests
         run: cargo test -p vcore -p vapp
 
+      - name: Install frontend dependencies
+        working-directory: ui
+        run: npm ci
+
+      - name: Component tests
+        working-directory: ui
+        run: npm run test
+
+      - name: Record what the component tests prove
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Component tests"
+            echo ""
+            echo "The Vitest suite renders the real components from ui/src - App, PlayBar, CreateProfile, Mods - with only the IPC boundary stubbed, and asserts the state change each control is supposed to cause:"
+            echo ""
+            echo "- Play launches the active profile"
+            echo "- Play with no profile says what it needs instead of doing nothing"
+            echo "- a failed launch shows the launcher's own reason"
+            echo "- the Mods page lists what the search returned"
+            echo "- creating a profile makes it the active one"
+            echo ""
+            echo "**What this proves:** the handlers are wired and the components respond."
+            echo ""
+            echo "**What this does not prove:** that Windows delivers a mouse click into WebView2, that the game launches, or anything about the in-game mod."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build frontend
         working-directory: ui
-        run: |
-          npm ci
-          npm run build
+        run: npm run build
 
       - name: Build installer
         working-directory: crates/vapp
