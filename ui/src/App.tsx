@@ -54,7 +54,15 @@ export default function App() {
   const instance = active;
 
   const play = useCallback(async () => {
-    if (!instance || busy) return;
+    if (busy) return;
+    // A button that does nothing when pressed is a dead button. With no profile
+    // there is nothing to launch, so say what is missing and open the page that
+    // makes one instead of failing silently.
+    if (!instance) {
+      setToast("Create a profile first - the Create button on the Mods page makes one.");
+      setTab("mods");
+      return;
+    }
     setBusy(true);
     const outcome = await api.launch(instance.id);
     setBusy(false);

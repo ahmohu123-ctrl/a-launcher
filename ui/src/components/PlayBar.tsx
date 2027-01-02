@@ -36,7 +36,8 @@ export function PlayBar({
       <motion.button
         type="button"
         onClick={onPlay}
-        disabled={!instance || busy}
+        disabled={busy}
+        title={instance ? `Play ${instance.name}` : "Create a profile first"}
         whileTap={{ scale: 0.99 }}
         transition={{ duration: 0.12 }}
         className="absolute flex items-center border border-[color:var(--border)] transition-colors duration-150 hover:border-white/25 disabled:opacity-60"
