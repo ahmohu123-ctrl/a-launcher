@@ -246,15 +246,25 @@ jobs:
               if ($target) {
                 $rect = $target.Current.BoundingRectangle
                 Write-Host "play button rect: $($rect.X),$($rect.Y) $($rect.Width)x$($rect.Height)"
-                $px = [int]($rect.X + $rect.Width / 2)
-                $py = [int]($rect.Y + $rect.Height / 2)
-                [Win]::SetForegroundWindow($handle) | Out-Null
-                [Mouse]::SetCursorPos($px, $py) | Out-Null
-                Start-Sleep -Milliseconds 400
-                [Mouse]::mouse_event(0x02, 0, 0, 0, [IntPtr]::Zero)
-                Start-Sleep -Milliseconds 80
-                [Mouse]::mouse_event(0x04, 0, 0, 0, [IntPtr]::Zero)
-                $clickMethod = "uia-rect-mouse"
+                # Prefer the accessibility Invoke pattern: it activates the button
+                # directly, without depending on synthetic input reaching the window.
+                $pat = $null
+                if ($target.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pat)) {
+                  Write-Host "the Play button supports Invoke; activating it"
+                  $pat.Invoke()
+                  $clickMethod = "uia-invoke"
+                } else {
+                  Write-Host "no Invoke pattern on Play; clicking its centre with the mouse"
+                  $px = [int]($rect.X + $rect.Width / 2)
+                  $py = [int]($rect.Y + $rect.Height / 2)
+                  [Win]::SetForegroundWindow($handle) | Out-Null
+                  [Mouse]::SetCursorPos($px, $py) | Out-Null
+                  Start-Sleep -Milliseconds 400
+                  [Mouse]::mouse_event(0x02, 0, 0, 0, [IntPtr]::Zero)
+                  Start-Sleep -Milliseconds 80
+                  [Mouse]::mouse_event(0x04, 0, 0, 0, [IntPtr]::Zero)
+                  $clickMethod = "uia-rect-mouse"
+                }
               }
             } catch {
               Write-Host "ui automation failed: $($_.Exception.Message)"
@@ -275,6 +285,21 @@ jobs:
             }
             Start-Sleep -Seconds 5
             Capture $handle $shot2 | Out-Null
+            # Text evidence, so an unchanged picture is not the only signal.
+            try {
+              $root2 = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+              $textCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)
+              $texts = $root2.FindAll([System.Windows.Automation.TreeScope]::Descendants, $textCond)
+              $names = @()
+              foreach ($t2 in $texts) { if ($t2.Current.Name) { $names += $t2.Current.Name } }
+              Write-Host ("text after click: " + (($names | Select-Object -First 30) -join ' | '))
+              $buttons2 = $root2.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+              Write-Host "buttons after click: $($buttons2.Count)"
+            } catch {
+              Write-Host "post-click automation read failed: $($_.Exception.Message)"
+            }
+            $proc.Refresh()
+            if (-not $proc.HasExited) { Write-Host "process still alive after the click" } else { Write-Host "the process exited after the click, code $($proc.ExitCode)" }
           }
           Write-Host "click method: $clickMethod"
 
