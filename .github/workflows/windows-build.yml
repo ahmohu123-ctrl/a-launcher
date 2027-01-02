@@ -129,14 +129,24 @@ jobs:
             Write-Host "installer exit code: $($ip.ExitCode)"
             Start-Sleep -Seconds 8
 
-            $candidates = @(
-              "$env:LOCALAPPDATA\A Launcher\A Launcher.exe",
-              "$env:LOCALAPPDATA\Programs\A Launcher\A Launcher.exe",
-              "$env:ProgramFiles\A Launcher\A Launcher.exe"
+            # The installed binary keeps the crate's name (vapp.exe), so find the
+            # largest executable in the install directory that is not the uninstaller
+            # instead of assuming the product name.
+            $dirs = @(
+              "$env:LOCALAPPDATA\A Launcher",
+              "$env:LOCALAPPDATA\Programs\A Launcher",
+              "$env:ProgramFiles\A Launcher"
             )
-            $app = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+            $app = $null
+            foreach ($d in $dirs) {
+              if (-not (Test-Path $d)) { continue }
+              Write-Host "install dir: $d"
+              Get-ChildItem $d -File | ForEach-Object { Write-Host "  $($_.Name) ($([math]::Round($_.Length/1MB,2)) MB)" }
+              $cand = Get-ChildItem $d -Filter *.exe -Recurse | Where-Object { $_.Name -notmatch 'uninstall' } | Sort-Object Length -Descending | Select-Object -First 1
+              if ($cand) { $app = $cand.FullName; break }
+            }
             if (-not $app) {
-              Write-Host "not in the expected places. Executables mentioning launcher:"
+              Write-Host "no install directory found. Executables mentioning launcher:"
               Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'launcher' } | Select-Object -First 20 FullName | ForEach-Object { Write-Host "  $_" }
               throw "the installer did not put an executable where we looked"
             }
@@ -212,7 +222,10 @@ jobs:
             if (Test-Path $d) {
               Write-Host "app data: $d"
               $name = Split-Path $d -Leaf
-              Copy-Item $d "logs/$name" -Recurse -Force -ErrorAction SilentlyContinue
+              New-Item -ItemType Directory -Force -Path "logs/$name" | Out-Null
+              Get-ChildItem $d -Recurse -File -Include *.log,*.txt,*.json,*.db -ErrorAction SilentlyContinue |
+                Where-Object { $_.Length -lt 2MB } |
+                ForEach-Object { Copy-Item $_.FullName "logs/$name/$($_.Name)" -Force -ErrorAction SilentlyContinue }
             }
           }
           Get-ChildItem logs -Recurse -File | ForEach-Object { Write-Host "collected: $($_.FullName) ($($_.Length) bytes)" }
