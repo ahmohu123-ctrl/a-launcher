@@ -1,6 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "A Launcher",
+  "mainBinaryName": "A Launcher",
   "version": "0.1.0",
   "identifier": "com.alauncher.launcher",
   "build": {
@@ -12,7 +13,7 @@
       {
         "title": "A Launcher",
         "width": 1440,
-        "height": 810,
+        "height": 720,
         "minWidth": 1024,
         "minHeight": 576,
         "decorations": false,

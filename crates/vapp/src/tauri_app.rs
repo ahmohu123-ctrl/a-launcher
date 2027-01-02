@@ -113,6 +113,21 @@ pub fn run() {
             let paths = vcore::paths::Paths::resolve()?;
             let state = AppState::new(paths)?;
             app.manage(state);
+
+            // Fit the window to the screen it opens on. The design size is 1440x810,
+            // which is taller than a 1366x768 laptop once the taskbar is showing, so
+            // clamp to the monitor and keep a margin for the taskbar and window chrome.
+            if let Some(win) = app.get_webview_window("main") {
+                if let Ok(Some(monitor)) = win.current_monitor() {
+                    let scale = monitor.scale_factor();
+                    let screen_w = monitor.size().width as f64 / scale;
+                    let screen_h = monitor.size().height as f64 / scale;
+                    let width = screen_w.min(1440.0).max(1024.0);
+                    let height = (screen_h - 80.0).min(810.0).max(576.0);
+                    let _ = win.set_size(tauri::LogicalSize::new(width, height));
+                    let _ = win.center();
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
