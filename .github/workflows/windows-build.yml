@@ -1,8 +1,10 @@
 name: windows-build
 
-# Builds the Windows installer on a real Windows runner. This exists because the
-# launcher cannot be built or verified anywhere else: the Tauri window needs the
-# Windows WebView2 stack, and a Linux container has no GTK/WebKit to link against.
+# Builds the Windows installer on a real Windows runner, then installs it,
+# launches it and captures the screen on that same runner. This is the only
+# place the launcher can be built or verified: the Tauri window needs the
+# Windows WebView2 stack, and a Linux container has no GTK/WebKit to link
+# against.
 
 on:
   push:
@@ -15,6 +17,7 @@ permissions:
 
 jobs:
   installer:
+    if: github.actor != 'github-actions[bot]'
     runs-on: windows-latest
     env:
       # puppeteer is a dev dependency used only for local screenshots. Without this the
@@ -92,3 +95,160 @@ jobs:
         with:
           files: artifacts/*.exe
           draft: true
+
+  smoke:
+    # Installs the artifact the job above produced, runs it, and captures the
+    # screen. The point is evidence: a screenshot of the app open on Windows,
+    # or an honest picture of it failing to open, plus whatever it logged.
+    if: github.actor != 'github-actions[bot]'
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-launcher-windows-installer
+          path: artifacts
+
+      - name: Install, launch, capture
+        id: run
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path logs | Out-Null
+          New-Item -ItemType Directory -Force -Path docs/smoke | Out-Null
+          $windowOk = "false"
+          $handle = [IntPtr]::Zero
+          $proc = $null
+          try {
+            $installer = Get-ChildItem artifacts -Filter *.exe -Recurse | Select-Object -First 1
+            if (-not $installer) { throw "the artifact holds no installer" }
+            Write-Host "installer: $($installer.FullName) ($([math]::Round($installer.Length/1MB,1)) MB)"
+            $ip = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+            Write-Host "installer exit code: $($ip.ExitCode)"
+            Start-Sleep -Seconds 8
+
+            $candidates = @(
+              "$env:LOCALAPPDATA\A Launcher\A Launcher.exe",
+              "$env:LOCALAPPDATA\Programs\A Launcher\A Launcher.exe",
+              "$env:ProgramFiles\A Launcher\A Launcher.exe"
+            )
+            $app = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if (-not $app) {
+              Write-Host "not in the expected places. Executables mentioning launcher:"
+              Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'launcher' } | Select-Object -First 20 FullName | ForEach-Object { Write-Host "  $_" }
+              throw "the installer did not put an executable where we looked"
+            }
+            Write-Host "installed: $app"
+
+            $proc = Start-Process -FilePath $app -PassThru -RedirectStandardOutput "$PWD/logs/app.stdout.txt" -RedirectStandardError "$PWD/logs/app.stderr.txt"
+            Write-Host "started pid $($proc.Id)"
+
+            $deadline = (Get-Date).AddSeconds(120)
+            while ((Get-Date) -lt $deadline) {
+              Start-Sleep -Seconds 3
+              $proc.Refresh()
+              if ($proc.HasExited) { Write-Host "the process exited early, code $($proc.ExitCode)"; break }
+              if ($proc.MainWindowHandle -ne 0) {
+                $handle = $proc.MainWindowHandle
+                Write-Host "window handle: $handle"
+                break
+              }
+            }
+          } catch {
+            Write-Host "::error::$($_.Exception.Message)"
+          }
+
+          # Capture: the window itself if there is one, the desktop otherwise.
+          Add-Type -AssemblyName System.Drawing
+          $cs = @(
+            'using System;',
+            'using System.Runtime.InteropServices;',
+            'public class Win {',
+            '  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);',
+            '  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);',
+            '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
+            '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);',
+            '  public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }',
+            '}'
+          ) -join "`n"
+          Add-Type -TypeDefinition $cs
+          $shot = "$PWD/docs/smoke/windows-launch.png"
+          $captured = $false
+          if ($handle -ne [IntPtr]::Zero) {
+            [Win]::ShowWindow($handle, 5) | Out-Null
+            [Win]::SetForegroundWindow($handle) | Out-Null
+            Start-Sleep -Seconds 4
+            $r = New-Object Win+RECT
+            [Win]::GetWindowRect($handle, [ref]$r) | Out-Null
+            $w = $r.Right - $r.Left
+            $h = $r.Bottom - $r.Top
+            Write-Host "window rect: ${w}x${h}"
+            if ($w -gt 0 -and $h -gt 0) {
+              $bmp = New-Object System.Drawing.Bitmap $w, $h
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $hdc = $g.GetHdc()
+              $ok = [Win]::PrintWindow($handle, $hdc, 2)
+              $g.ReleaseHdc($hdc)
+              $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
+              Write-Host "PrintWindow returned $ok, saved $shot"
+              $captured = $true
+              $windowOk = "true"
+            }
+          }
+          if (-not $captured) {
+            Add-Type -AssemblyName System.Windows.Forms
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
+            Write-Host "no window to capture; saved the desktop instead ($($b.Width)x$($b.Height))"
+          }
+
+          # Whatever the app wrote about itself.
+          foreach ($d in @("$env:APPDATA\com.alauncher.launcher", "$env:LOCALAPPDATA\com.alauncher.launcher", "$env:APPDATA\A Launcher", "$env:LOCALAPPDATA\A Launcher")) {
+            if (Test-Path $d) {
+              Write-Host "app data: $d"
+              $name = Split-Path $d -Leaf
+              Copy-Item $d "logs/$name" -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+          Get-ChildItem logs -Recurse -File | ForEach-Object { Write-Host "collected: $($_.FullName) ($($_.Length) bytes)" }
+
+          if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+
+          "window_ok=$windowOk" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload the screenshot and the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a-launcher-windows-smoke
+          path: |
+            docs/smoke/windows-launch.png
+            logs/**
+          if-no-files-found: warn
+
+      - name: Commit the screenshot into docs
+        if: always()
+        shell: bash
+        run: |
+          if [ ! -f docs/smoke/windows-launch.png ]; then echo "no screenshot to commit"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/smoke/windows-launch.png
+          if git diff --cached --quiet; then echo "screenshot unchanged"; exit 0; fi
+          git commit -m "CI: screenshot of the launcher running on Windows [skip ci]"
+          git push origin HEAD:main || echo "push failed, the artifact still has the image"
+
+      - name: Fail the run if the window never appeared
+        if: always()
+        shell: pwsh
+        run: |
+          if ('${{ steps.run.outputs.window_ok }}' -ne 'true') {
+            Write-Host "::error::the launcher never showed a window on Windows; see the screenshot and logs artifacts"
+            exit 1
+          }
+          Write-Host "the launcher opened a window"
