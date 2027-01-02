@@ -97,9 +97,10 @@ jobs:
           draft: true
 
   smoke:
-    # Installs the artifact the job above produced, runs it, and captures the
-    # screen. The point is evidence: a screenshot of the app open on Windows,
-    # or an honest picture of it failing to open, plus whatever it logged.
+    # Installs the artifact the job above produced, runs it, clicks Play and
+    # captures the screen before and after. The point is evidence: a screenshot
+    # of the app open on Windows, a second one after the click, and whatever it
+    # logged - or an honest picture of it failing to open.
     if: github.actor != 'github-actions[bot]'
     needs: installer
     runs-on: windows-latest
@@ -112,13 +113,16 @@ jobs:
           name: a-launcher-windows-installer
           path: artifacts
 
-      - name: Install, launch, capture
+      - name: Install, launch, click Play, capture
         id: run
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path logs | Out-Null
           New-Item -ItemType Directory -Force -Path docs/smoke | Out-Null
           $windowOk = "false"
+          $nameOk = "false"
+          $clickMethod = "none"
+          $exeName = ""
           $handle = [IntPtr]::Zero
           $proc = $null
           try {
@@ -129,9 +133,6 @@ jobs:
             Write-Host "installer exit code: $($ip.ExitCode)"
             Start-Sleep -Seconds 8
 
-            # The installed binary keeps the crate's name (vapp.exe), so find the
-            # largest executable in the install directory that is not the uninstaller
-            # instead of assuming the product name.
             $dirs = @(
               "$env:LOCALAPPDATA\A Launcher",
               "$env:LOCALAPPDATA\Programs\A Launcher",
@@ -150,7 +151,10 @@ jobs:
               Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'launcher' } | Select-Object -First 20 FullName | ForEach-Object { Write-Host "  $_" }
               throw "the installer did not put an executable where we looked"
             }
+            $exeName = Split-Path $app -Leaf
             Write-Host "installed: $app"
+            if ($exeName -eq "A Launcher.exe") { $nameOk = "true" }
+            else { Write-Host "::error::the installed executable is named '$exeName', not 'A Launcher.exe'" }
 
             $proc = Start-Process -FilePath $app -PassThru -RedirectStandardOutput "$PWD/logs/app.stdout.txt" -RedirectStandardError "$PWD/logs/app.stderr.txt"
             Write-Host "started pid $($proc.Id)"
@@ -170,7 +174,6 @@ jobs:
             Write-Host "::error::$($_.Exception.Message)"
           }
 
-          # Capture: the window itself if there is one, the desktop otherwise.
           Add-Type -AssemblyName System.Drawing
           $cs = @(
             'using System;',
@@ -181,43 +184,100 @@ jobs:
             '  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);',
             '  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);',
             '  public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }',
+            '}',
+            'public class Mouse {',
+            '  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);',
+            '  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, IntPtr extra);',
             '}'
           ) -join "`n"
           Add-Type -TypeDefinition $cs
-          $shot = "$PWD/docs/smoke/windows-launch.png"
-          $captured = $false
+
+          function Capture([IntPtr]$h, [string]$path) {
+            $r = New-Object Win+RECT
+            [Win]::GetWindowRect($h, [ref]$r) | Out-Null
+            $w = $r.Right - $r.Left
+            $ht = $r.Bottom - $r.Top
+            if ($w -le 0 -or $ht -le 0) { Write-Host "window rect is empty, cannot capture"; return $false }
+            $bmp = New-Object System.Drawing.Bitmap $w, $ht
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $hdc = $g.GetHdc()
+            $ok = [Win]::PrintWindow($h, $hdc, 2)
+            $g.ReleaseHdc($hdc)
+            $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+            Write-Host "captured $path (PrintWindow $ok, ${w}x${ht})"
+            return $true
+          }
+
+          $shot1 = "$PWD/docs/smoke/windows-launch.png"
+          $shot2 = "$PWD/docs/smoke/windows-after-play.png"
           if ($handle -ne [IntPtr]::Zero) {
             [Win]::ShowWindow($handle, 5) | Out-Null
             [Win]::SetForegroundWindow($handle) | Out-Null
             Start-Sleep -Seconds 4
-            $r = New-Object Win+RECT
-            [Win]::GetWindowRect($handle, [ref]$r) | Out-Null
-            $w = $r.Right - $r.Left
-            $h = $r.Bottom - $r.Top
-            Write-Host "window rect: ${w}x${h}"
-            if ($w -gt 0 -and $h -gt 0) {
-              $bmp = New-Object System.Drawing.Bitmap $w, $h
-              $g = [System.Drawing.Graphics]::FromImage($bmp)
-              $hdc = $g.GetHdc()
-              $ok = [Win]::PrintWindow($handle, $hdc, 2)
-              $g.ReleaseHdc($hdc)
-              $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
-              Write-Host "PrintWindow returned $ok, saved $shot"
-              $captured = $true
-              $windowOk = "true"
-            }
-          }
-          if (-not $captured) {
+            if (Capture $handle $shot1) { $windowOk = "true" }
+          } else {
             Add-Type -AssemblyName System.Windows.Forms
             $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             $g = [System.Drawing.Graphics]::FromImage($bmp)
             $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png)
+            $bmp.Save($shot1, [System.Drawing.Imaging.ImageFormat]::Png)
             Write-Host "no window to capture; saved the desktop instead ($($b.Width)x$($b.Height))"
           }
 
-          # Whatever the app wrote about itself.
+          # Click Play: through UI Automation if the webview exposes it, otherwise a
+          # real mouse click at the button's place in the window. Either way the log
+          # says which one happened, and the second screenshot shows the result.
+          if ($handle -ne [IntPtr]::Zero) {
+            try {
+              Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+              $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+              $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+              $buttons = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+              Write-Host "ui automation exposed $($buttons.Count) buttons"
+              $names = @()
+              $target = $null
+              foreach ($b in $buttons) {
+                $n = $b.Current.Name
+                $names += $n
+                if (-not $target -and $n -match '^Play$') { $target = $b }
+              }
+              if ($names.Count -gt 0) { Write-Host ("button names: " + (($names | Select-Object -First 20) -join ' | ')) }
+              if ($target) {
+                $rect = $target.Current.BoundingRectangle
+                Write-Host "play button rect: $($rect.X),$($rect.Y) $($rect.Width)x$($rect.Height)"
+                $px = [int]($rect.X + $rect.Width / 2)
+                $py = [int]($rect.Y + $rect.Height / 2)
+                [Win]::SetForegroundWindow($handle) | Out-Null
+                [Mouse]::SetCursorPos($px, $py) | Out-Null
+                Start-Sleep -Milliseconds 400
+                [Mouse]::mouse_event(0x02, 0, 0, 0, [IntPtr]::Zero)
+                Start-Sleep -Milliseconds 80
+                [Mouse]::mouse_event(0x04, 0, 0, 0, [IntPtr]::Zero)
+                $clickMethod = "uia-rect-mouse"
+              }
+            } catch {
+              Write-Host "ui automation failed: $($_.Exception.Message)"
+            }
+            if ($clickMethod -eq "none") {
+              $r2 = New-Object Win+RECT
+              [Win]::GetWindowRect($handle, [ref]$r2) | Out-Null
+              $cx = [int]($r2.Left + ($r2.Right - $r2.Left) * 0.48)
+              $cy = [int]($r2.Top + ($r2.Bottom - $r2.Top) * 0.75)
+              Write-Host "no automation target; clicking at $cx,$cy by position"
+              [Win]::SetForegroundWindow($handle) | Out-Null
+              [Mouse]::SetCursorPos($cx, $cy) | Out-Null
+              Start-Sleep -Milliseconds 400
+              [Mouse]::mouse_event(0x02, 0, 0, 0, [IntPtr]::Zero)
+              Start-Sleep -Milliseconds 80
+              [Mouse]::mouse_event(0x04, 0, 0, 0, [IntPtr]::Zero)
+              $clickMethod = "coordinate"
+            }
+            Start-Sleep -Seconds 5
+            Capture $handle $shot2 | Out-Null
+          }
+          Write-Host "click method: $clickMethod"
+
           foreach ($d in @("$env:APPDATA\com.alauncher.launcher", "$env:LOCALAPPDATA\com.alauncher.launcher", "$env:APPDATA\A Launcher", "$env:LOCALAPPDATA\A Launcher")) {
             if (Test-Path $d) {
               Write-Host "app data: $d"
@@ -233,35 +293,44 @@ jobs:
           if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
 
           "window_ok=$windowOk" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "name_ok=$nameOk" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "exe_name=$exeName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "click_method=$clickMethod" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
-      - name: Upload the screenshot and the logs
+      - name: Upload the screenshots and the logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: a-launcher-windows-smoke
           path: |
             docs/smoke/windows-launch.png
+            docs/smoke/windows-after-play.png
             logs/**
           if-no-files-found: warn
 
-      - name: Commit the screenshot into docs
+      - name: Commit the screenshots into docs
         if: always()
         shell: bash
         run: |
-          if [ ! -f docs/smoke/windows-launch.png ]; then echo "no screenshot to commit"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/smoke/windows-launch.png
-          if git diff --cached --quiet; then echo "screenshot unchanged"; exit 0; fi
-          git commit -m "CI: screenshot of the launcher running on Windows [skip ci]"
-          git push origin HEAD:main || echo "push failed, the artifact still has the image"
+          git add docs/smoke/*.png 2>/dev/null || true
+          if git diff --cached --quiet; then echo "screenshots unchanged"; exit 0; fi
+          git commit -m "CI: screenshots of the launcher running on Windows [skip ci]"
+          git push origin HEAD:main || echo "push failed, the artifact still has the images"
 
-      - name: Fail the run if the window never appeared
+      - name: Summarise and fail if the window or the name is wrong
         if: always()
         shell: pwsh
         run: |
-          if ('${{ steps.run.outputs.window_ok }}' -ne 'true') {
-            Write-Host "::error::the launcher never showed a window on Windows; see the screenshot and logs artifacts"
+          Write-Host "installed exe: ${{ steps.run.outputs.exe_name }}"
+          Write-Host "click method: ${{ steps.run.outputs.click_method }}"
+          Write-Host "window opened: ${{ steps.run.outputs.window_ok }}"
+          $bad = @()
+          if ('${{ steps.run.outputs.window_ok }}' -ne 'true') { $bad += "the launcher never showed a window" }
+          if ('${{ steps.run.outputs.name_ok }}' -ne 'true') { $bad += "the installed executable is not named A Launcher.exe" }
+          if ($bad.Count -gt 0) {
+            foreach ($m in $bad) { Write-Host "::error::$m" }
             exit 1
           }
-          Write-Host "the launcher opened a window"
+          Write-Host "the launcher opened a window and installed as A Launcher.exe"
